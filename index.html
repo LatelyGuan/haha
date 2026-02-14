@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>200种语言 · 情人节快乐 · 极速弹出窗口</title>
+    <style>
+        /* 所有样式直接内嵌，确保单个文件运行 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: white;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+        }
+
+        /* 主容器 — 白色画布 */
+        .canvas {
+            position: relative;
+            width: 100%;
+            max-width: 1400px;
+            background: white;
+            min-height: 85vh;
+            border-radius: 28px;
+            box-shadow: 0 10px 30px -20px rgba(0,0,0,0.05);
+            margin: 0 auto;
+            overflow: visible; 
+        }
+
+        /* 每一个小窗口卡片 */
+        .window-card {
+            position: absolute;
+            background: #ffffff;
+            border: 1px solid #e6eef8;
+            border-radius: 16px;
+            box-shadow: 0 12px 24px -12px rgba(0, 20, 30, 0.15), 0 2px 4px 0 rgba(0,0,0,0.02);
+            padding: 12px 10px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #1f2a3a;
+            font-weight: 420;
+            text-align: center;
+            word-break: break-word;
+            width: 140px;
+            min-height: 85px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: default;
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            transform: scale(0.6) rotate(0deg);
+            pointer-events: none;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            /* 窗口装饰线 */
+            &::before {
+                content: "";
+                position: absolute;
+                top: 6px;
+                left: 12px;
+                right: 12px;
+                height: 8px;
+                background: repeating-linear-gradient(90deg, 
+                    #b5c8d8 0px, #b5c8d8 3px, 
+                    transparent 3px, transparent 7px);
+                opacity: 0.2;
+                border-radius: 12px;
+            }
+        }
+
+        /* 卡片弹出后的可见状态 */
+        .window-card.visible {
+            opacity: 1;
+            transform: scale(1) rotate(0deg);
+            pointer-events: auto;
+        }
+
+        /* 中文最终卡片突出 */
+        .window-card.chinese-highlight {
+            background: #f6f1fe;
+            border-color: #d8c5ec;
+            color: #2f1c4a;
+            box-shadow: 0 15px 28px -12px #b59ddb, 0 0 0 1px #ede3f9 inset;
+            font-weight: 500;
+            &::before {
+                opacity: 0.25;
+                background: repeating-linear-gradient(90deg, 
+                    #b79fd3 0px, #b79fd3 3px, 
+                    transparent 3px, transparent 7px);
+            }
+        }
+
+        /* 小屏幕上调整卡片尺寸 */
+        @media (max-width: 700px) {
+            .window-card {
+                width: 115px;
+                font-size: 0.75rem;
+                padding: 10px 5px;
+            }
+        }
+
+        /* 进度提示 - 半透明不干扰视觉 */
+        .popup-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #5a4a6a;
+            border: 1px solid #eee2ff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas" id="canvas"></div>
+    <div class="popup-status" id="status">✨ 第 0 / 200 个窗口</div>
+
+    <!-- 隐藏区域: 200种语言，最后一条为中文 -->
+    <div id="lang-pool" style="display: none;">
+        <!-- 200条语言数据，最后一条是"情人节快乐" -->
+        <div>Happy Valentine's Day</div><div>Joyeuse Saint-Valentin</div><div>Feliz Día de San Valentín</div><div>Alles Liebe zum Valentinstag</div><div>Buon San Valentino</div><div>Feliz Dia de São Valentim</div><div>С Днём святого Валентина</div><div>ハッピーバレンタインデー</div><div>해피 발렌타인 데이</div><div>عيد حب سعيد</div><div>वेलेंटाइन डे की शुभकामनाएँ</div><div>Sevgililer Günü Kutlu Olsun</div><div>Fijne Valentijnsdag</div><div>Alla hjärtans dag</div><div>Χρόνια πολλά για του Αγίου Βαλεντίνου</div><div>Walentynki</div><div>Chúc mừng Ngày lễ tình nhân</div><div>สุขสันต์วันวาเลนไทน์</div><div>Hyvää ystävänpäivää</div><div>Šťastný Valentýn</div><div>Boldog Valentin-napot</div><div>Selamat Hari Kasih Sayang</div><div>Valentine Fericit</div><div>יום ולנטיין שמח</div><div>Gëzuar Ditën e Shën Valentinit</div><div>Sretan Valentinovo</div><div>Veselú Valentín</div><div>Feliz Día dos Namorados</div><div>Bonne Saint-Valentin</div><div>Felice San Valentino</div><div>Frohe Valentinstag</div><div>Szczęśliwych Walentynek</div><div>Καλή του Αγίου Βαλεντίνου</div><div>Shën Valentini i lumtur</div><div>Priecīgu Valentīndienu</div><div>Linksmų Valentino dienos</div><div>Häid sõbrapäeva</div><div>Среќен ден на вљубените</div><div>Щастлив ден на влюбените</div><div>Vesel dan zaljubljenih</div><div>L-Imħabba Jum San Valentino</div><div>Happie Valentijnsdaag</div><div>वैलेंटाइन डे मुबारक</div><div>و ایلنٹائن ڈے مبارک</div><div>Valentiinip tungiligit</div><div>Alofa i le Aso Valentine</div><div>E oaoa i te Ao o te Aroha</div><div>Ia ora i te mahana o te aroha</div><div>Mālō 'i he 'Aho 'o e Valentine</div><div>Rā whakaipoipo</div><div>Selamat Hari Valentine</div><div>இனிய வேலண்டைன் தினம்</div><div>శుభ వాలెంటైన్ డే</div><div>ವೇಲೆಂಟೈನ್ ಡೇ ಶುಭಾಶಯಗಳು</div><div>വാലന്റൈൻ ദിനാശംസകൾ</div><div>વેલેન્ટાઇન ડે ની શુભકામનાઓ</div><div>ਵੈਲੇਨਟਾਈਨ ਡੇ ਮੁਬਾਰਕ</div><div>ଭଲ ପାଇବା ଦିନର ଶୁଭେଚ୍ଛା</div><div>ভালোবাসা দিবসের শুভেচ্ছা</div><div>ସାନ୍ ଭାଲେଣ୍ଟାଇନ୍ ଦିନର ହାର୍ଦ୍ଦିକ ଶୁଭେଚ୍ଛା</div><div>Valentines dag seëninge</div><div>Gratulerer med valentinsdagen</div><div>Glædelig Valentinsdag</div><div>Hamingjusamur Valentínusardagur</div><div>Latha Vailintin sona</div><div>Lá Fhéile Vailintín shona</div><div>Laa’l Valentine maynrey</div><div>Dydd Sant Ffolant hapus</div><div>De San Valentín feliz</div><div>Buon San Valintino</div><div>Bon Sant Valentin</div><div>Ezgutia San Valetin eguna</div><div>Feliç dia de Sant Valentí</div><div>Chag Sameach shel HaAhava</div><div>Eid hob sa'id</div><div>សួស្តីទិវានៃក្តីស្រឡាញ់</div><div>ສຸກສັນວັນແຫ່ງຄວາມຮັກ</div><div>မင်္ဂလာသောချစ်ခြင်းမေတ္တာနေ့</div><div>Maligayang Araw ng mga Puso</div><div>Rama Tov le Yom HaAhava</div><div>भ्यालेन्टाइन डे को शुभकामना</div><div>ສຸກສັນວັນ Valentine</div><div>Suwun Rah Valentine</div><div>Milošću ispunjen dan</div><div>Срећан Дан заљубљених</div><div>Balinese: Rahajeng Galungan</div><div>Sunda: Wilujeng dinten Valentine</div><div>Quechua: Kusi Valintin p'unchay</div><div>Aymara: Walintin uru sumäna</div><div>Guaraní: Vy'apavê Valendín ára</div><div>Hawaiian: Hauʻoli lā Valetine</div><div>Maori: Harikoa te rā o Waletini</div><div>Samoan: Manuia le Aso Valentine</div><div>Tongan: Monū 'i he 'Aho 'o e Valentine</div><div>Fijian: Marau ni siga ni Valentine</div><div>Marshallese: Ekōjān ṃōṃōan Valentine</div><div>Palauan: Klungiolek er a Valentine</div><div>Chamorro: Felis Dia dos Manmanhåtte</div><div>Tahitian: 'Ia ora i te mahana o te aroha</div><div>Cook Islands Māori: Kia manuia i te ra o Valentines</div><div>Niuean: Fakaalofa lahi atu he Aho Valentine</div><div>Tokelauan: Manuia te Aho o Valentine</div><div>Tuvaluan: Asiasiga manuia i te Aho Valentine</div><div>Kiribati: Kam na mauri ni bong ni Valenitini</div><div>Nauruan: Eok kwep wewen Valentine</div><div>Wolof: Barke ci bés bu Valentine</div><div>Yoruba: Olufẹ́ ọjọ́ Valentine</div><div>Igbo: Ezi mmụta ụbọchị Valentine</div><div>Hausa: Barka da ranar soyayya</div><div>Swahili: Siku ya wapendapo</div><div>Luganda: Olunaku lw'abagalwa</div><div>Kinyarwanda: Umunsi mwiza w'abakundana</div><div>Kirundi: Umunsi mwiza w’abakundana</div><div>Shona: Zuva raVanodiwa</div><div>Ndebele: Ilanga labathandi</div><div>Xhosa: Usuku lwabathandi</div><div>Zulu: Usuku lwezithandani</div><div>Afrikaans: Gelukkige Valentynsdag</div><div>Amharic: መልካም የቫለንታይንስ ቀን</div><div>Tigrinya: ሰናይ መዓልቲ ቫለንታይንስ</div><div>Somali: Maalin wanaagsan maalinta Jacaylka</div><div>Oromo: Guyyaa jaalalaa gaarii</div><div>Berber: ⴰⵙⵙ ⴰⵎⴻⴳⴳⴰⵣ ⵏ ⵉⵎⴻⵜⵜⵉ</div><div>Kurdish: Roja Evînê pîroz be</div><div>Pashto: د مینې ورځ مبارک</div><div>Dari: روز عشق مبارک</div><div>Tajik: Рӯзи ишқ муборак</div><div>Uzbek: Sevishganlar kuni muborak</div><div>Kazakh: Сүйіспеншілік күні құтты болсын</div><div>Kyrgyz: Сүйүү күнүңүз куттуу болсун</div><div>Mongolian: Валентины баярын мэнд хүргэе</div><div>Uyghur: ۋالېنتىن كۈنىڭىزگە مۇبارەك</div><div>Tibetan: དགའ་སྐྱིད་ཆགས་པའི་ཉིན་མོ་བཀྲ་ཤིས་བདེ་ལེགས།</div><div>Dzongkha: དགའ་སྐྱིད་ཀྱི་ཉིན་མ་བཀྲ་ཤིས་བདེ་ལེགས།</div><div>Nepal Bhasa: वेलेन्टाइन दिं या शुभकामना</div><div>Maithili: वेलेंटाइन दिनक शुभकामना</div><div>Bhojpuri: वेलेंटाइन दिन के बधाई</div><div>Awadhi: वेलेंटाइन दिन कइ बधाई</div><div>Magahi: वेलेंटाइन दिनक शुभकामना</div><div>Chhattisgarhi: वेलेंटाइन दिन के बधाई</div><div>Dogri: वेलेंटाइन डे दियां बधाइयां</div><div>Kashmiri: ویلنٹاین ڈے مبارَک</div><div>Sindhi: ويلنٽائن ڊي جون واڌايون</div><div>Balochi: ویلنٹائن ڈے مبارک باد</div><div>Romani: Baxtalo Dive e Valentine</div><div>Luxembourgish: Schéine Valentinsdag</div><div>Maltese: Jum San Valentin hieni</div><div>Faroese: Góðan Valentinsdag</div><div>Icelandic: Gleðilegan Valentínusardag</div><div>Greenlandic: Valentiinip ullua qujanaq</div><div>Sami (North): Lihkku beaivi Valentin</div><div>Sami (Lule): Lihkku biejvve Valentin</div><div>Sami (South): Lïhkese biejjie Valentine</div><div>Inari Sami: Pyere peeivi Valentine</div><div>Skolt Sami: Šiõǥǥ peiʹvv Valentin</div><div>Kildin Sami: Лӣһкь пе̄ййв Валентин</div><div>Erzya: Валентинэнь чи паряк</div><div>Moksha: Валентинда ши пара</div><div>Komi: Валентин лунӧн</div><div>Udmurt: Валентин нуналэн</div><div>Mari: Валентин кече дене</div><div>Chuvash: Валентин кунĕпе</div><div>Tatar: Валентин көне белән</div><div>Bashkir: Валентин көнө менән</div><div>Kalmyk: Валентинин өдртә</div><div>Buryat: Валентины үдэрөөр</div><div>Yakut: Валентин күнүнэн</div><div>Tuvan: Валентин хүнү-биле</div><div>Khakas: Валентин кӱнінеӊ</div><div>Altai: Валентин кӱниле</div><div>Abkhaz: Валентин изаамш азы</div><div>Circassian: Валентин мафэм</div><div>Chechen: Валентинан де</div><div>Ingush: Валентина ден</div><div>Ossetian: Валентины бон</div><div>Lezgian: Валентиндин югъ</div><div>Avar: Валентиналъул къо</div><div>Dargwa: Валентинла дуги</div><div>Lak: Валентиннал кьини</div><div>Tabasaran: Валентин жжана</div><div>Rutul: Валентин йыгъ</div><div>Tsakhur: Валентин йиғ</div><div>Agul: Валентин югъ</div><div>Adyghe: Валентин маф</div><div>Kabardian: Валентин махуэ</div><div>Nivkh: Валентин к’рӈ</div><div>Chukchi: Валентин’ын к’орат</div><div>Koryak: Валентин’а йыёл</div><div>Itelmen: Валентин кԓкԓ</div><div>Yupik: Valentiinem kenkam</div><div>Inuktitut: ᕙᓪᓕᓐᑦᐋᐃᒥ ᖁᕕᐊᓱᒋᑦ</div><div>Inupiaq: Quvianaqtuq Valentine</div><div>Aleut: Waalintinix samsaakux</div><div>Haida: Ḵ’aaláng Valentine</div><div>Tlingit: Valentine yá x̱ʼé</div><div>Navajo: Valentine yizhchí</div><div>Apache: Valentine gozhǫǫ</div><div>Cherokee: ᎤᎵᎩᎵᏍᎬ ᎢᎤᎳᏂᎩᏛ Valentine</div><div>Ojibwe: Valentine giizhigad</div><div>情人节快乐</div>
+    </div>
+
+    <script>
+        // 所有JavaScript直接内嵌
+        (function() {
+            const canvas = document.getElementById('canvas');
+            const statusEl = document.getElementById('status');
+            
+            // 提取200种语言
+            const pool = document.getElementById('lang-pool');
+            const langDivs = pool.children;
+            const messages = [];
+            for (let div of langDivs) {
+                messages.push(div.textContent.trim());
+            }
+            
+            // 取前200条，并确保最后一条为中文
+            let finalMessages = messages.slice(0, 200);
+            while (finalMessages.length < 200) {
+                finalMessages.push('❤️ 情人节快乐');
+            }
+            finalMessages[199] = '情人节快乐';
+
+            // 生成卡片
+            finalMessages.forEach((text, index) => {
+                const card = document.createElement('div');
+                card.className = 'window-card';
+                if (index === 199) {
+                    card.classList.add('chinese-highlight');
+                }
+                card.textContent = text;
+                canvas.appendChild(card);
+            });
+
+            const cards = document.querySelectorAll('.window-card');
+
+            // 随机散布卡片位置
+            function scatterCards() {
+                const rect = canvas.getBoundingClientRect();
+                const cw = rect.width;
+                const ch = rect.height;
+
+                if (cards.length === 0) return;
+                const firstStyle = window.getComputedStyle(cards[0]);
+                const cardWidth = parseFloat(firstStyle.width) || 140;
+                const cardHeight = parseFloat(firstStyle.height) || 85;
+
+                const padding = 8;
+                const maxLeft = cw - cardWidth - padding;
+                const maxTop = ch - cardHeight - padding;
+
+                for (let i = 0; i < cards.length; i++) {
+                    const card = cards[i];
+                    const rotate = (Math.random() * 12 - 4).toFixed(1);
+                    let left, top;
+                    if (maxLeft > 0 && maxTop > 0) {
+                        left = Math.random() * maxLeft;
+                        top = Math.random() * maxTop;
+                    } else {
+                        left = padding;
+                        top = padding * (i % 10);
+                    }
+
+                    card.dataset.rotate = rotate;
+                    card.style.transform = `rotate(${rotate}deg) scale(0.6)`;
+                    card.style.left = left + 'px';
+                    card.style.top = top + 'px';
+                }
+            }
+
+            // 等待DOM完全加载后再执行
+            window.addEventListener('load', function() {
+                scatterCards();
+                
+                // 逐个弹出卡片 - 极速模式（100ms间隔）
+                let currentIndex = 0;
+                const totalCards = cards.length;
+                const popupInterval = 100; // 从300ms改为100ms，真正的极速
+
+                function showNextCard() {
+                    if (currentIndex >= totalCards) {
+                        statusEl.textContent = `✨ 已完成 ${totalCards}/${totalCards} 个窗口`;
+                        return;
+                    }
+
+                    const card = cards[currentIndex];
+                    const rotate = card.dataset.rotate || 0;
+                    
+                    card.style.transform = `rotate(${rotate}deg) scale(1)`;
+                    card.classList.add('visible');
+                    
+                    statusEl.textContent = `✨ 第 ${currentIndex + 1} / ${totalCards} 个窗口`;
+                    
+                    currentIndex++;
+                    setTimeout(showNextCard, popupInterval);
+                }
+
+                setTimeout(showNextCard, 100); // 初始延迟也从300ms改为100ms
+            });
+        })();
+    </script>
+</body>
+</html>
